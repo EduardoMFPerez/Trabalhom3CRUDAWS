@@ -1,0 +1,115 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Tasks CRUD API com DynamoDB e Lambda
+
+Globals:
+  Function:
+    Timeout: 10
+    Runtime: python3.14
+    Environment:
+      Variables:
+        TABLE_NAME: TasksApp2025SC   # Nome único da tabela
+
+Resources:
+  # DynamoDB Table
+  TasksTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: TasksApp2025SC
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: task_id
+          AttributeType: S
+        - AttributeName: date
+          AttributeType: S
+      KeySchema:
+        - AttributeName: task_id
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: gsi_date
+          KeySchema:
+            - AttributeName: date
+              KeyType: HASH
+          Projection:
+            ProjectionType: ALL
+
+  # Lambda Functions
+  CreateTaskFn:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/handlers/
+      Handler: create_task.lambda_handler
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: TasksApp2025SC
+      Events:
+        ApiEvent:
+          Type: HttpApi
+          Properties:
+            Path: /tasks
+            Method: POST
+
+  GetTaskFn:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/handlers/
+      Handler: get_task.lambda_handler
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: TasksApp2025SC
+      Events:
+        ApiEvent:
+          Type: HttpApi
+          Properties:
+            Path: /tasks/{id}
+            Method: GET
+
+  UpdateTaskFn:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/handlers/
+      Handler: update_task.lambda_handler
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: TasksApp2025SC
+      Events:
+        ApiEvent:
+          Type: HttpApi
+          Properties:
+            Path: /tasks/{id}
+            Method: PUT
+
+  DeleteTaskFn:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/handlers/
+      Handler: delete_task.lambda_handler
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: TasksApp2025SC
+      Events:
+        ApiEvent:
+          Type: HttpApi
+          Properties:
+            Path: /tasks/{id}
+            Method: DELETE
+
+  GetTaskByDateFn:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/handlers/
+      Handler: get_task_by_date.lambda_handler
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: TasksApp2025SC
+      Events:
+        ApiEvent:
+          Type: HttpApi
+          Properties:
+            Path: /tasks/date/{date}
+            Method: GET
+
+Outputs:
+  ApiEndpoint:
+    Description: Endpoint base da API
+    Value: !Sub 'https://${ServerlessHttpApi}.execute-api.${AWS::Region}.amazonaws.com'
